@@ -23,6 +23,10 @@ hidden**: Command Center holds admin controls.
   in here, a person who holds that app is handed straight to it signed in. The key must be in
   `OPEN_KEYS`; the URL always comes from `my_apps`, never the address bar; it is wiped on load and fires
   once. No access or unknown key = the portal as normal. Tests: `tests/open_return_test.js`.
+- **Scheduled emails + Shared with you** (Sky, 2026-12-10): `?action=my_portal_items` — the person's own
+  items only. Emails sent through GX Core's `send_mail` appear on their own (read from its mail log);
+  artifacts and any other email are registered by the session that made them (`sh ./gxportalitem.sh`,
+  rule in the suite `CLAUDE.md`). An empty email list says WHY when the log could not be read.
 - Ops-board to-dos on the portal are v2 — not built.
 
 ## Layout

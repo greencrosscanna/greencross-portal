@@ -37,7 +37,7 @@
     // Dev guard reads. The portal writes nothing to GX Core except signing in and filing a bug
     // (file_bug is deliberately NOT listed: locally it stays blocked until writes are armed).
     // google_login is a sign-in like login: its only write is GX Core's own audit row.
-    window.GX_DEV_READS = ['login', 'google_login', 'my_apps', 'portal_status', 'handoff_code'];
+    window.GX_DEV_READS = ['login', 'google_login', 'my_apps', 'portal_status', 'handoff_code', 'my_portal_items'];
   </script>
 
   <style>
@@ -62,6 +62,16 @@
     .pt-tile b { font-size: 15px; }
     .pt-tile small { color: var(--gx-text-mute); font-size: 11.5px; line-height: 1.3; }
     .pt-note { color: var(--gx-text-mute); font-size: 13px; padding: 14px 0; }
+    /* Scheduled emails + Shared with you: one row per item. */
+    .pt-list { display: flex; flex-direction: column; gap: 8px; }
+    .pt-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: inherit; text-decoration: none; min-width: 0; }
+    .pt-row-ic { width: 30px; height: 30px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center;
+                 font-size: 15px; background: rgba(74, 222, 128, .12); }
+    .pt-row-main { flex: 1; min-width: 0; }
+    .pt-row b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pt-row small { display: block; font-size: 11.5px; color: var(--gx-text-mute); line-height: 1.35; }
+    .pt-row-tag { flex: none; font-size: 11px; color: var(--gx-text-mute); white-space: nowrap; }
+    a.pt-row:active { transform: scale(.99); }
     .pt-google { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 4px; }
     .pt-google-h { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gx-text-mute); font-weight: 700; }
     /* Google's button is an iframe. gx-theme sets color-scheme: dark, and a cross-origin iframe whose
@@ -109,7 +119,7 @@
 
   <!-- ?v=N is the single source of truth deploy.sh reads for the version (it takes the FIRST ?v= on the
        page, so keep both tags on the same number). Bump on each ship. -->
-  <script src="https://greencrosscanna.github.io/greencross-gx-theme/gx-jointloader.js?v=1.111"></script>
-  <script src="portal.js?v=1.112"></script>
+  <script src="https://greencrosscanna.github.io/greencross-gx-theme/gx-jointloader.js?v=1.113"></script>
+  <script src="portal.js?v=1.113"></script>
 </body>
 </html>
