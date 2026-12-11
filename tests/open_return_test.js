@@ -56,7 +56,7 @@ function page(o) {
     jsonp: () => Promise.resolve(o.myApps || { ok: true, apps }),
   };
   const stubs = {
-    renderShell() {}, renderGate() {}, showLoader() {}, hideLoader() {}, loadStatus() {},
+    renderShell() {}, renderGate() {}, showLoader() {}, hideLoader() {}, loadStatus() {}, loadItems() {},
     renderApps: r => drawn.push(r), goToCommandCenter: () => false,
     setInterval: () => 1, clearInterval() {}, document: { getElementById: () => null, hidden: false },
   };

@@ -6,10 +6,11 @@
    'portal') — GX Core lets anyone with at least one app grant in — then asks two token-gated routes:
      my_apps        the apps this person holds (Command Center is listed for Sky only, server-side)
      portal_status  lights for Dutchie / Sales data / Inventory sync (+ QuickBooks for Shawn and admins)
+     my_portal_items  the scheduled emails this person is on and the Claude artifacts shared with them
    Nothing here decides who sees what: the server filters, this file only draws. */
 (function () {
   var GXCORE_URL = 'https://script.google.com/macros/s/AKfycbx9mjeCBbDpxNYaqBv2hyZaO1hpbGG6PZM9AebFdwl0UwkdtRCGSWrH-8ohEtdF1K_6/exec';
-  var VERSION = 'v1.112';
+  var VERSION = 'v1.113';
   window.PORTAL_VERSION = VERSION;
   var SESSION_KEY = 'portal_session';
   var STATUS_EVERY_MS = 60000;
@@ -222,7 +223,74 @@
       '<div class="pt-wrap">' +
         '<div class="pt-h">Status</div><div class="pt-status" id="ptStatus"><div class="pt-note">Checking…</div></div>' +
         '<div class="pt-h">Your apps</div><div id="ptApps"><div class="pt-note">Loading your apps…</div></div>' +
+        '<div class="pt-h">Scheduled emails</div><div id="ptEmails"><div class="pt-note">Loading…</div></div>' +
+        '<div class="pt-h">Shared with you</div><div id="ptShared"><div class="pt-note">Loading…</div></div>' +
       '</div>';
+  }
+
+  // ─── Scheduled emails + Shared with you ─────────────────────────────────────────────────────
+  /* Both lists come from one route. Emails sent through GX Core's mail service appear on their own;
+     artifacts (and any email sent some other way) are registered by the Claude session that made them.
+     A link is drawn only for an https:// URL — anything else in the data shows as plain text. */
+  function shortDay(iso) {
+    var t = Date.parse(iso || '');
+    if (isNaN(t)) return '';
+    try { return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }); }
+    catch (e) { return ''; }
+  }
+  function rowHtml(icon, title, sub, tag, url) {
+    var link = /^https:\/\//.test(String(url || ''));
+    var tagName = link ? 'a' : 'div';
+    var href = link ? ' href="' + esc(url) + '" target="_blank" rel="noopener"' : '';
+    return '<' + tagName + ' class="gx-card pt-row"' + href + '>' +
+      '<span class="pt-row-ic" aria-hidden="true">' + icon + '</span>' +
+      '<span class="pt-row-main"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+      (tag ? '<span class="pt-row-tag">' + esc(tag) + '</span>' : '') +
+      '</' + tagName + '>';
+  }
+  function renderEmails(r) {
+    var host = document.getElementById('ptEmails'); if (!host) return;
+    var list = (r && r.emails) || [];
+    var days = (r && r.mail_days) || 30;
+    if (!list.length) {
+      // Never let "couldn't read" look like "you're on nothing".
+      var why = r && r.mail_log === 'unavailable' ? "Couldn't check the email log just now. Try again in a minute."
+              : r && r.mail_log === 'no_email_on_file' ? 'No email address is on file for you. Ask Sky to add it.'
+              : 'You are not on any scheduled emails.';
+      host.innerHTML = '<div class="pt-note">' + esc(why) + '</div>';
+      return;
+    }
+    host.innerHTML = '<div class="pt-list">' + list.map(function (e) {
+      var bits = [];
+      if (e.schedule) bits.push(e.schedule);
+      if (e.last_sent) bits.push('Last sent ' + shortDay(e.last_sent));
+      else if (e.schedule) bits.push('Not sent in the last ' + days + ' days');
+      if (e.notes) bits.push(e.notes);
+      var tag = e.sends > 1 ? e.sends + '× in ' + days + ' days' : '';
+      return rowHtml('✉️', e.title, bits.join(' · '), tag, e.url);
+    }).join('') + '</div>';
+  }
+  function renderShared(r) {
+    var host = document.getElementById('ptShared'); if (!host) return;
+    var list = (r && r.artifacts) || [];
+    if (!list.length) { host.innerHTML = '<div class="pt-note">Nothing has been shared with you yet.</div>'; return; }
+    host.innerHTML = '<div class="pt-list">' + list.map(function (a) {
+      return rowHtml('📄', a.title, a.notes, a.added ? 'Added ' + shortDay(a.added + 'T12:00:00Z') : '', a.url);
+    }).join('') + '</div>';
+  }
+  function renderItemsError() {
+    ['ptEmails', 'ptShared'].forEach(function (id) {
+      var host = document.getElementById(id);
+      if (host) host.innerHTML = '<div class="pt-note">Couldn\'t load this list right now. Pull down to retry.</div>';
+    });
+  }
+  function loadItems(sess) {
+    return GX.jsonp('my_portal_items', { token: sess.token }).then(function (r) {
+      if (refused(r)) { signOut(); return; }
+      if (!r || !r.ok) { renderItemsError(); return; }
+      renderEmails(r);
+      renderShared(r);
+    }).catch(renderItemsError);
   }
 
   // Returns true when the session was refused (expired / revoked) so the caller can bounce to sign-in.
@@ -394,6 +462,7 @@
       hideLoader(true);
     });
     loadStatus(sess);
+    loadItems(sess);
     if (timer) clearInterval(timer);
     timer = setInterval(function () { if (!document.hidden) loadStatus(sess); }, STATUS_EVERY_MS);
   }
